@@ -165,20 +165,15 @@
     <div class="loader__bar"><i id="loadBar"></i></div>
   </div>
 
-  <!-- ───────────── Cursor ───────────── -->
-  <div class="cursor" id="cursor" aria-hidden="true">
-    <div class="cursor__ring"><span id="cursorLabel"></span></div>
-    <div class="cursor__dot"></div>
-  </div>
 
   <!-- ───────────── Nav ───────────── -->
   <header class="nav" id="nav">
-    <a class="nav__logo" href="#top" data-magnetic aria-label="Back to top">saru<span class="caret">_</span></a>
+    <a class="nav__logo" href="#top" aria-label="Back to top">saru<span class="caret">_</span></a>
     <nav class="nav__links" aria-label="Primary">
-      <a href="#work" data-hover-text="Work">Work</a>
-      <a href="#capabilities" data-hover-text="Focus">Focus</a>
-      <a href="#writing" data-hover-text="Writing">Writing</a>
-      <a href="#contact" data-hover-text="Contact">Contact</a>
+      <a href="#work">Work</a>
+      <a href="#capabilities">Focus</a>
+      <a href="#writing">Writing</a>
+      <a href="#contact">Contact</a>
     </nav>
     <div class="nav__meta">
       <span class="status"><i class="beat-dot"></i>Open to opportunities</span>
@@ -224,9 +219,6 @@
 
     <!-- ───────────── Hero ───────────── -->
     <section class="hero" id="top">
-      <canvas class="hero__gl" id="gl" aria-hidden="true"></canvas>
-      <div class="hero__fallback" aria-hidden="true"></div>
-
       <div class="hero__inner">
         <h1 class="eyebrow hero__eyebrow"><span aria-hidden="true">(01)</span> Saruhasan Thavachelvan — Software engineer · Backend &amp; full-stack</h1>
 
@@ -241,13 +233,7 @@
             I build backend systems, APIs and full-stack web &amp; mobile apps —
             software that's reliable, maintainable and <em>built to scale.</em>
           </p>
-          <div class="hero__readout mono" aria-hidden="true">
-            <span>Field · live</span>
-            <span>x <b id="rx">0.500</b></span>
-            <span>y <b id="ry">0.500</b></span>
-            <span>∇ <b id="rg">0.000</b></span>
-          </div>
-          <a href="#work" class="hero__scroll" data-magnetic data-cursor="Scroll">
+          <a href="#work" class="hero__scroll">
             <span>Scroll</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
           </a>
@@ -283,7 +269,7 @@
         learning AI engineering.
       </p>
       <div class="about__aside">
-        <div class="term" id="term" data-cursor="whoami">
+        <div class="term" id="term">
           <div class="term__bar"><i></i><i></i><i></i><span class="mono">saru — zsh — 80×24</span></div>
           <pre class="term__body" id="termBody" aria-label="Terminal: whoami, stack and motto"></pre>
         </div>
@@ -315,7 +301,7 @@
       -->
       <ol class="work__list" id="workList">
         <li class="work__item" style="--a:#ff5b1f;--b:#3b1cff;--c:#f1ede4" data-glyph="⇄" data-stack="TypeScript · Node.js · Next.js · MongoDB · WSO2 · Docker" data-metric="Two-token auth · rollback on failure">
-          <a href="https://github.com/Saru-Work/Unified-Dev-Gateway" target="_blank" rel="noopener" data-cursor="Code ↗">
+          <a href="https://github.com/Saru-Work/Unified-Dev-Gateway" target="_blank" rel="noopener">
             <span class="work__num mono">01</span>
             <span class="work__title">OpenGate</span>
             <span class="work__tags">Developer gateway in front of WSO2 API Manager</span>
@@ -328,7 +314,7 @@
           </a>
         </li>
         <li class="work__item" style="--a:#ffd3e8;--b:#ff2d6f;--c:#1b0a12" data-glyph="¶" data-stack="React · TypeScript · Redux Toolkit · Firebase" data-metric="Rich-text editor · likes &amp; comments">
-          <a href="https://github.com/Saru-Work/lifelines" target="_blank" rel="noopener" data-cursor="Code ↗">
+          <a href="https://github.com/Saru-Work/lifelines" target="_blank" rel="noopener">
             <span class="work__num mono">02</span>
             <span class="work__title">Lifelines</span>
             <span class="work__tags">Blog writing and reading platform</span>
@@ -341,7 +327,7 @@
           </a>
         </li>
         <li class="work__item" style="--a:#c9ff3b;--b:#0f5e4a;--c:#0c1a14" data-glyph="♫" data-stack="React · TypeScript · Express · MongoDB · MCP" data-metric="“Play some sad songs” — from ChatGPT">
-          <a href="https://github.com/Saru-Work/XMusic" target="_blank" rel="noopener" data-cursor="Code ↗">
+          <a href="https://github.com/Saru-Work/XMusic" target="_blank" rel="noopener">
             <span class="work__num mono">03</span>
             <span class="work__title">XMusic</span>
             <span class="work__tags">Music streaming app you can control from ChatGPT</span>
@@ -354,7 +340,7 @@
           </a>
         </li>
         <li class="work__item" style="--a:#9ad7ff;--b:#1a2bd6;--c:#e9eef4" data-glyph="▦" data-stack="FastAPI · MongoDB · Next.js · Flutter · WebSockets" data-metric="3 roles · real-time conflict checks">
-          <a href="https://github.com/SahanLochana/Hallsync" target="_blank" rel="noopener" data-cursor="Code ↗">
+          <a href="https://github.com/SahanLochana/Hallsync" target="_blank" rel="noopener">
             <span class="work__num mono">04</span>
             <span class="work__title">HallSync</span>
             <span class="work__tags">Lecture hall scheduling for a university faculty · team project</span>
@@ -367,7 +353,7 @@
           </a>
         </li>
         <li class="work__item" style="--a:#e6e1ff;--b:#6b3bff;--c:#0d0b1a" data-glyph="⧉" data-stack="JavaScript · Chrome extension (MV3) · LLM prompts" data-metric="Theme, motion &amp; spacing → one-shot prompt">
-          <a href="https://github.com/Saru-Work/siteclone-ai-extension" target="_blank" rel="noopener" data-cursor="Code ↗">
+          <a href="https://github.com/Saru-Work/siteclone-ai-extension" target="_blank" rel="noopener">
             <span class="work__num mono">05</span>
             <span class="work__title">SiteClone AI</span>
             <span class="work__tags">Chrome extension that turns any website into a prompt to rebuild it</span>
@@ -380,10 +366,6 @@
           </a>
         </li>
       </ol>
-
-      <div class="preview" id="preview" aria-hidden="true">
-        <div class="preview__track" id="previewTrack"></div>
-      </div>
     </section>
 
     <!-- ───────────── Focus ───────────── -->
@@ -444,42 +426,11 @@
       </div>
     </section>
 
-    <!-- ───────────── Process (horizontal) ───────────── -->
-    <section class="process" id="process">
-      <div class="process__sticky">
-        <header class="process__head">
-          <h2 class="eyebrow"><span>(05)</span> How I work</h2>
-          <p class="mono process__progress"><span id="procNum">01</span> / 04</p>
-        </header>
-        <div class="process__track" id="processTrack">
-          <article class="step">
-            <span class="step__num">01</span>
-            <h3>Understand the problem.</h3>
-            <p>Who's it for, what hurts today, and what does “working” look like? Requirements first, code second.</p>
-          </article>
-          <article class="step">
-            <span class="step__num">02</span>
-            <h3>Design the solution.</h3>
-            <p>Data model, API contracts and architecture on paper — with the trade-offs written down, not discovered in production.</p>
-          </article>
-          <article class="step">
-            <span class="step__num">03</span>
-            <h3>Engineer it.</h3>
-            <p>Typed, tested, containerised and documented. Code someone else can pick up and run on day one.</p>
-          </article>
-          <article class="step">
-            <span class="step__num">04</span>
-            <h3>Improve it.</h3>
-            <p>Measure, profile, refactor, repeat. Every version should be faster, clearer or more reliable than the last.</p>
-          </article>
-        </div>
-      </div>
-    </section>
 
     <!-- ───────────── Toolbox ───────────── -->
     <section class="toolbox" id="toolbox">
       <header class="section-head">
-        <p class="eyebrow"><span>(06)</span> Toolbox</p>
+        <p class="eyebrow"><span>(05)</span> Toolbox</p>
         <h2 class="section-title" data-reveal>The <em>stack</em></h2>
       </header>
       <div class="toolbox__grid">
@@ -495,9 +446,9 @@
     <!-- ───────────── Writing ───────────── -->
     <section class="writing" id="writing">
       <header class="section-head">
-        <p class="eyebrow"><span>(07)</span> Writing</p>
+        <p class="eyebrow"><span>(06)</span> Writing</p>
         <h2 class="section-title" data-reveal>Notes from the <em>backend</em></h2>
-        <a class="section-note mono writing__all" href="https://medium.com/@saruatwork" target="_blank" rel="noopener" data-hover-text="All on Medium ↗">All on Medium ↗</a>
+        <a class="section-note mono writing__all" href="https://medium.com/@saruatwork" target="_blank" rel="noopener">All on Medium ↗</a>
       </header>
 
       <!--
@@ -507,7 +458,7 @@
       -->
       <ol class="writing__list" id="writingList">
         <li class="post">
-          <a href="https://medium.com/@saruatwork/implementing-jwt-based-authentication-using-node-js-and-mongodb-2d6994e8811d" target="_blank" rel="noopener" data-cursor="Read ↗">
+          <a href="https://medium.com/@saruatwork/implementing-jwt-based-authentication-using-node-js-and-mongodb-2d6994e8811d" target="_blank" rel="noopener">
             <span class="post__meta mono"><time datetime="2026-02-07">Feb 07, 2026</time><span>15 min read</span></span>
             <span class="post__main">
               <span class="post__title">Implementing JWT-Based Authentication Using Node.js and MongoDB</span>
@@ -518,7 +469,7 @@
           </a>
         </li>
         <li class="post">
-          <a href="https://medium.com/@saruatwork/what-is-jwt-the-guide-to-json-web-tokens-661220a9e686" target="_blank" rel="noopener" data-cursor="Read ↗">
+          <a href="https://medium.com/@saruatwork/what-is-jwt-the-guide-to-json-web-tokens-661220a9e686" target="_blank" rel="noopener">
             <span class="post__meta mono"><time datetime="2025-11-14">Nov 14, 2025</time><span>4 min read</span></span>
             <span class="post__main">
               <span class="post__title">What is JWT? The Guide to JSON Web Tokens</span>
@@ -535,27 +486,27 @@
 
   <!-- ───────────── Contact / Footer ───────────── -->
   <footer class="contact" id="contact">
-    <p class="eyebrow"><span>(08)</span> Contact</p>
+    <p class="eyebrow"><span>(07)</span> Contact</p>
     <h2 class="contact__title" data-reveal>Got a hard problem<br />worth <em>solving?</em></h2>
 
-    <button class="contact__email" id="emailBtn" data-cursor="Copy">
+    <button class="contact__email" id="emailBtn">
       <span class="contact__email-text" id="emailText">saruatwork@gmail.com</span>
       <span class="contact__email-hint mono" id="emailHint">Click to copy</span>
     </button>
 
     <div class="contact__cols">
       <ul class="mono">
-        <li><a href="https://github.com/Saru-Work" target="_blank" rel="me noopener" data-hover-text="GitHub ↗">GitHub ↗</a></li>
-        <li><a href="https://linkedin.com/in/saruhasan-thavachelvan" target="_blank" rel="me noopener" data-hover-text="LinkedIn ↗">LinkedIn ↗</a></li>
-        <li><a href="https://medium.com/@saruatwork" target="_blank" rel="me noopener" data-hover-text="Medium ↗">Medium ↗</a></li>
-        <li><a href="mailto:saruatwork@gmail.com" data-hover-text="Email ↗">Email ↗</a></li>
+        <li><a href="https://github.com/Saru-Work" target="_blank" rel="me noopener">GitHub ↗</a></li>
+        <li><a href="https://linkedin.com/in/saruhasan-thavachelvan" target="_blank" rel="me noopener">LinkedIn ↗</a></li>
+        <li><a href="https://medium.com/@saruatwork" target="_blank" rel="me noopener">Medium ↗</a></li>
+        <li><a href="mailto:saruatwork@gmail.com">Email ↗</a></li>
       </ul>
       <ul class="mono">
         <li>Sri Lanka · <span id="clock2">--:--</span></li>
         <li>Open to roles &amp; collaborations</li>
         <li>Press <kbd class="mod-key-mirror">⌘</kbd><kbd>K</kbd> for shortcuts</li>
       </ul>
-      <a href="#top" class="btn-round btn-round--sm" data-magnetic data-cursor="Up">Top ↑</a>
+      <a href="#top" class="btn-round btn-round--sm">Top ↑</a>
     </div>
 
     <div class="bigname" id="bigname" aria-label="Saru">SARU</div>

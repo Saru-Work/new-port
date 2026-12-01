@@ -25,39 +25,23 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const root = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const cssVar = (name) => getComputedStyle(root).getPropertyValue(name).trim();
-  const hexToRgb = (hex) => {
-    const h = hex.replace("#", "");
-    const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
 
-  const mouse = { x: innerWidth / 2, y: innerHeight / 2, speed: 0 };
-  addEventListener("pointermove", (e) => {
-    mouse.speed = Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y);
-    mouse.x = e.clientX; mouse.y = e.clientY;
-  }, { passive: true });
 
   // shared "heartbeat" value (drives --pulse)
   const beat = { pulse: 0, next: 0 };
 
   // ───────── Theme ─────────
   const mqDark = matchMedia("(prefers-color-scheme: dark)");
-  const palette = { bg: [12, 12, 11], ink: [239, 235, 226], accent: [255, 91, 31] };
   const currentTheme = () => root.dataset.theme || (mqDark.matches ? "dark" : "light");
 
   function readPalette() {
-    palette.bg = hexToRgb(cssVar("--bg"));
-    palette.ink = hexToRgb(cssVar("--ink"));
-    palette.accent = hexToRgb(cssVar("--accent"));
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", cssVar("--bg"));
   }
   function onThemeChanged() {
     readPalette();
-    drawTerrain(0, true);
   }
   function toggleTheme(origin) {
     const next = currentTheme() === "dark" ? "light" : "dark";
@@ -153,49 +137,6 @@
     upd(); setInterval(upd, 10000);
   }
 
-  // ───────── Rolling hover text ─────────
-  function rollingLinks() {
-    $$("[data-hover-text]").forEach((el) => { el.innerHTML = `<span class="roll">${el.innerHTML}</span>`; });
-  }
-
-  // ───────── Cursor + magnetic ─────────
-  const cursor = { el: $("#cursor"), ring: null, dot: null, label: $("#cursorLabel"), rx: mouse.x, ry: mouse.y };
-  function initCursor() {
-    if (!finePointer) return;
-    root.classList.add("has-cursor");
-    cursor.ring = $(".cursor__ring", cursor.el);
-    cursor.dot = $(".cursor__dot", cursor.el);
-    document.addEventListener("mouseover", (e) => {
-      const t = e.target.closest("[data-cursor]");
-      if (t) { cursor.label.textContent = t.dataset.cursor; cursor.el.classList.add("has-label"); }
-    });
-    document.addEventListener("mouseout", (e) => {
-      const t = e.target.closest("[data-cursor]");
-      if (t && !t.contains(e.relatedTarget)) cursor.el.classList.remove("has-label");
-    });
-    addEventListener("pointerdown", () => cursor.el.classList.add("is-down"));
-    addEventListener("pointerup", () => cursor.el.classList.remove("is-down"));
-    document.addEventListener("mouseleave", () => (cursor.el.style.opacity = 0));
-    document.addEventListener("mouseenter", () => (cursor.el.style.opacity = 1));
-
-    $$("[data-magnetic]").forEach((el) => {
-      el.style.transition = "transform .7s cubic-bezier(.16,1,.3,1), opacity 1s .5s";
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-        el.style.transform = `translate(${dx * 0.35}px, ${dy * 0.35}px)`;
-      });
-      el.addEventListener("pointerleave", () => (el.style.transform = ""));
-    });
-  }
-  function updateCursor() {
-    if (!cursor.ring) return;
-    cursor.rx = lerp(cursor.rx, mouse.x, 0.18);
-    cursor.ry = lerp(cursor.ry, mouse.y, 0.18);
-    cursor.dot.style.transform = `translate(${mouse.x}px, ${mouse.y}px)`;
-    cursor.ring.style.transform = `translate(${cursor.rx}px, ${cursor.ry}px)`;
-  }
-
   // ───────── Menu ─────────
   function initMenu() {
     const btn = $("#menuBtn"), menu = $("#menu");
@@ -207,146 +148,6 @@
     btn.addEventListener("click", () => set(btn.getAttribute("aria-expanded") !== "true"));
     $$("a", menu).forEach((a) => a.addEventListener("click", () => set(false)));
     addEventListener("keydown", (e) => e.key === "Escape" && set(false));
-  }
-
-  // ───────── Hero: loss-landscape shader (WebGL2) ─────────
-  const terrain = { gl: null, visible: true, mx: 0.5, my: 0.5, t: 0, grad: 0 };
-  function initTerrain() {
-    const canvas = $("#gl");
-    const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
-    if (!gl) { canvas.remove(); return; }
-
-    const vs = `#version 300 es
-      in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
-    const fs = `#version 300 es
-      precision highp float;
-      uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uPulse;
-      uniform vec3 uBg; uniform vec3 uInk; uniform vec3 uAccent;
-      out vec4 o;
-
-      vec3 permute(vec3 x){ return mod(((x*34.)+1.)*x, 289.); }
-      float snoise(vec2 v){
-        const vec4 C = vec4(.211324865405187, .366025403784439, -.577350269189626, .024390243902439);
-        vec2 i = floor(v + dot(v, C.yy));
-        vec2 x0 = v - i + dot(i, C.xx);
-        vec2 i1 = (x0.x > x0.y) ? vec2(1., 0.) : vec2(0., 1.);
-        vec4 x12 = x0.xyxy + C.xxzz; x12.xy -= i1;
-        i = mod(i, 289.);
-        vec3 p = permute(permute(i.y + vec3(0., i1.y, 1.)) + i.x + vec3(0., i1.x, 1.));
-        vec3 m = max(.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.);
-        m = m*m; m = m*m;
-        vec3 x = 2.*fract(p*C.www) - 1.;
-        vec3 h = abs(x) - .5;
-        vec3 ox = floor(x + .5);
-        vec3 a0 = x - ox;
-        m *= 1.79284291400159 - .85373472095314*(a0*a0 + h*h);
-        vec3 g; g.x = a0.x*x0.x + h.x*x0.y; g.yz = a0.yz*x12.xz + h.yz*x12.yw;
-        return 130.*dot(m, g);
-      }
-      float fbm(vec2 p){
-        float s = 0., a = .5;
-        for (int i = 0; i < 4; i++){ s += a*snoise(p); p = p*2.03 + vec2(1.7, 9.2); a *= .5; }
-        return s;
-      }
-
-      void main(){
-        vec2 uv = gl_FragCoord.xy / uRes;
-        vec2 p = (gl_FragCoord.xy - .5*uRes) / uRes.y;
-        vec2 m = (uMouse - .5*uRes) / uRes.y;
-        float t = uTime;
-
-        vec2 q = p*1.25;
-        vec2 w = vec2(fbm(q + vec2(0., t*.035)), fbm(q + vec2(5.2, 1.3) - t*.03));
-        float h = fbm(q + .65*w + t*.015);
-
-        // the cursor digs a basin into the landscape (a local minimum)
-        float d = length(p - m);
-        float basin = exp(-d*d*7.);
-        h -= basin*(.55 + uPulse*.3);
-
-        float n = h*13.;
-        float f = fract(n);
-        float fw = fwidth(n);
-        float ld = min(f, 1. - f);
-        float thin = 1. - smoothstep(0., fw*1.1, ld);
-        float k = floor(n + .5);
-        float major = 1. - step(.5, mod(k, 5.));
-        float thick = 1. - smoothstep(0., fw*2.4, ld);
-
-        float heat = clamp(basin*1.6, 0., 1.);
-        vec3 lineCol = mix(uInk, uAccent, heat);
-        float a = mix(thin*.16, thick*.48, major);
-        a += thin*heat*.55;
-
-        vec3 col = mix(uBg, uAccent, (1. - smoothstep(-.9, -.1, h))*.10);
-        col = mix(col, lineCol, clamp(a, 0., 1.));
-
-        float v = smoothstep(1.25, .25, length(p*vec2(.85, 1.)));
-        col = mix(uBg, col, .55 + .45*v);
-        col = mix(col, uBg, (1. - smoothstep(0., .6, uv.y))*.6);
-
-        o = vec4(col, 1.);
-      }`;
-
-    const sh = (type, src) => {
-      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); return null; }
-      return s;
-    };
-    const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
-    if (!v || !f) { canvas.remove(); return; }
-    const prog = gl.createProgram();
-    gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(prog)); canvas.remove(); return; }
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, "p");
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    const U = (n) => gl.getUniformLocation(prog, n);
-    terrain.u = { res: U("uRes"), time: U("uTime"), mouse: U("uMouse"), pulse: U("uPulse"), bg: U("uBg"), ink: U("uInk"), accent: U("uAccent") };
-    terrain.gl = gl; terrain.canvas = canvas;
-
-    const resize = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);
-      canvas.width = Math.round(canvas.clientWidth * dpr);
-      canvas.height = Math.round(canvas.clientHeight * dpr);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    };
-    resize();
-    addEventListener("resize", resize);
-    new IntersectionObserver(([e]) => (terrain.visible = e.isIntersecting)).observe(canvas);
-  }
-  const rx = $("#rx"), ry = $("#ry"), rg = $("#rg");
-  function drawTerrain(dt, force) {
-    const { gl, u, canvas } = terrain;
-    if (!gl || (!terrain.visible && !force)) return;
-    if (!reduced) terrain.t += dt;
-    const rect = canvas.getBoundingClientRect();
-    const tx = clamp((mouse.x - rect.left) / rect.width, -0.2, 1.2);
-    const ty = clamp((mouse.y - rect.top) / rect.height, -0.2, 1.2);
-    terrain.mx = lerp(terrain.mx, tx, 0.06);
-    terrain.my = lerp(terrain.my, ty, 0.06);
-    terrain.grad = lerp(terrain.grad, Math.min(mouse.speed / 40, 1), 0.08);
-    mouse.speed *= 0.85;
-    const c = (rgb) => rgb.map((x) => x / 255);
-    gl.uniform2f(u.res, canvas.width, canvas.height);
-    gl.uniform1f(u.time, terrain.t);
-    gl.uniform2f(u.mouse, terrain.mx * canvas.width, (1 - terrain.my) * canvas.height);
-    gl.uniform1f(u.pulse, beat.pulse);
-    gl.uniform3fv(u.bg, c(palette.bg));
-    gl.uniform3fv(u.ink, c(palette.ink));
-    gl.uniform3fv(u.accent, c(palette.accent));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (rx) {
-      rx.textContent = clamp(terrain.mx, 0, 1).toFixed(3);
-      ry.textContent = clamp(1 - terrain.my, 0, 1).toFixed(3);
-      rg.textContent = terrain.grad.toFixed(3);
-    }
   }
 
   // ───────── Heartbeat ─────────
@@ -411,10 +212,9 @@
     const commands = [
       { group: "Navigate", label: "Work", hint: "03", run: go("#work") },
       { group: "Navigate", label: "Focus areas", hint: "04", run: go("#capabilities") },
-      { group: "Navigate", label: "How I work", hint: "05", run: go("#process") },
-      { group: "Navigate", label: "Toolbox — tech stack", hint: "06", run: go("#toolbox") },
-      { group: "Navigate", label: "Writing — articles", hint: "07", run: go("#writing") },
-      { group: "Navigate", label: "Contact", hint: "08", run: go("#contact") },
+      { group: "Navigate", label: "Toolbox — tech stack", hint: "05", run: go("#toolbox") },
+      { group: "Navigate", label: "Writing — articles", hint: "06", run: go("#writing") },
+      { group: "Navigate", label: "Contact", hint: "07", run: go("#contact") },
       { group: "Navigate", label: "Back to top", hint: "01", run: go("#top") },
       { group: "Actions", label: "Toggle light / dark mode", hint: "theme", run: () => toggleTheme($("[data-theme-toggle]")) },
       { group: "Actions", label: "Copy email address", hint: "copy", run: () => copyEmail() },
@@ -529,58 +329,12 @@
     });
   }
 
-  // ───────── Work: floating preview ─────────
-  const preview = { el: $("#preview"), track: $("#previewTrack"), x: 0, y: 0, s: 0, target: 0, rot: 0 };
+  // ───────── Work: project art thumbs ─────────
   function initWork() {
     const items = $$(".work__item");
     const artHTML = (item) => `<div class="art" style="${item.getAttribute("style")}">
         <small>${item.dataset.stack || ""}</small><b>${item.dataset.glyph || ""}</b><strong>${item.dataset.metric || ""}</strong></div>`;
-    items.forEach((item, i) => {
-      const slide = document.createElement("div");
-      slide.className = "preview__slide";
-      slide.style.top = i * 100 + "%";
-      slide.innerHTML = artHTML(item);
-      preview.track.appendChild(slide);
-      $(".work__thumb", item).innerHTML = artHTML(item);
-      item.addEventListener("mouseenter", () => { preview.track.style.transform = `translateY(${-i * 100}%)`; });
-    });
-    const list = $("#workList");
-    list.addEventListener("mouseenter", () => { preview.target = 1; preview.x = mouse.x; preview.y = mouse.y; });
-    list.addEventListener("mouseleave", () => (preview.target = 0));
-  }
-  function updatePreview() {
-    if (!finePointer) return;
-    const px = preview.x;
-    preview.x = lerp(preview.x, mouse.x, 0.12);
-    preview.y = lerp(preview.y, mouse.y, 0.12);
-    preview.s = lerp(preview.s, preview.target, 0.12);
-    preview.rot = lerp(preview.rot, clamp((preview.x - px) * 0.6, -14, 14), 0.15);
-    if (preview.s < 0.001 && preview.target === 0) { preview.el.style.transform = "scale(0)"; return; }
-    preview.el.style.transform = `translate(${preview.x}px, ${preview.y}px) rotate(${preview.rot}deg) scale(${preview.s})`;
-  }
-
-  // ───────── Process: horizontal scroll ─────────
-  const proc = { el: $("#process"), track: $("#processTrack"), steps: $$(".step"), num: $("#procNum"), pinned: false, active: -1 };
-  function setupProcess() {
-    proc.pinned = innerWidth >= 900 && !reduced;
-    proc.el.classList.toggle("no-pin", !proc.pinned);
-    proc.active = -1;
-    if (!proc.pinned) { proc.track.style.transform = ""; proc.steps.forEach((s) => s.classList.add("active")); }
-    else proc.steps.forEach((s) => s.classList.remove("active"));
-  }
-  function updateProcess() {
-    if (!proc.pinned) return;
-    const r = proc.el.getBoundingClientRect();
-    const total = proc.el.offsetHeight - innerHeight;
-    const p = clamp(-r.top / total, 0, 1);
-    const max = proc.track.scrollWidth - innerWidth;
-    proc.track.style.transform = `translate3d(${-p * max}px,0,0)`;
-    const a = Math.min(proc.steps.length - 1, Math.floor(p * proc.steps.length));
-    if (a !== proc.active) {
-      proc.steps.forEach((s, i) => s.classList.toggle("active", i <= a));
-      proc.num.textContent = String(a + 1).padStart(2, "0");
-      proc.active = a;
-    }
+    items.forEach((item) => { $(".work__thumb", item).innerHTML = artHTML(item); });
   }
 
   // ───────── Numbers ─────────
@@ -606,18 +360,17 @@
     try {
       await navigator.clipboard.writeText(CONFIG.email);
       hint.textContent = "Copied — talk soon ✓";
-      $("#cursorLabel").textContent = "Copied";
     } catch (e) {
       location.href = `mailto:${CONFIG.email}`;
     }
-    setTimeout(() => { hint.textContent = "Click to copy"; $("#cursorLabel").textContent = "Copy"; }, 2200);
+    setTimeout(() => { hint.textContent = "Click to copy"; }, 2200);
   }
   function initEmail() {
     $("#emailText").textContent = CONFIG.email;
     $("#emailBtn").addEventListener("click", copyEmail);
   }
 
-  // ───────── Big name: letters gain weight near the cursor ─────────
+  // ───────── Big name: letters breathe in weight ─────────
   const big = { el: $("#bigname"), letters: [], weights: [], visible: false };
   function initBigName() {
     const text = big.el.textContent;
@@ -628,17 +381,8 @@
   }
   function updateBigName(time) {
     if (!big.visible) return;
-    const r = big.el.getBoundingClientRect();
-    const mouseNear = finePointer && mouse.y > r.top - 200 && mouse.y < r.bottom + 200;
     big.letters.forEach((l, i) => {
-      let target;
-      if (mouseNear) {
-        const lr = l.getBoundingClientRect();
-        const d = Math.hypot(mouse.x - (lr.left + lr.width / 2), (mouse.y - (lr.top + lr.height / 2)) * 0.6);
-        target = 200 + 700 * clamp(1 - d / (innerWidth * 0.3), 0, 1);
-      } else {
-        target = reduced ? 400 : 200 + 350 * (0.5 + 0.5 * Math.sin(time * 1.6 - i * 0.9));
-      }
+      let target = reduced ? 400 : 200 + 350 * (0.5 + 0.5 * Math.sin(time * 1.6 - i * 0.9));
       target += beat.pulse * 100;
       big.weights[i] = lerp(big.weights[i], clamp(target, 200, 900), 0.12);
       l.style.fontWeight = Math.round(big.weights[i]);
@@ -675,7 +419,7 @@
         const date = new Date(String(it.pubDate).replace(" ", "T") + "Z");
         const iso = isNaN(date) ? "" : date.toISOString().slice(0, 10);
         const tags = (it.categories || []).slice(0, 4).map((t) => `<span>${esc(t)}</span>`).join("");
-        return `<li class="post"><a href="${esc(link)}" target="_blank" rel="noopener" data-cursor="Read ↗">
+        return `<li class="post"><a href="${esc(link)}" target="_blank" rel="noopener">
             <span class="post__meta mono"><time datetime="${iso}">${isNaN(date) ? "" : fmt.format(date)}</time><span>${mins} min read</span></span>
             <span class="post__main">
               <span class="post__title">${esc(it.title)}</span>
@@ -701,31 +445,22 @@
     lastY = scrollY;
 
     updateBeat(dt, now / 1000);
-    updateCursor();
-    drawTerrain(dt);
     updateMarquee(dt, vel);
     updateAbout();
-    updatePreview();
-    updateProcess();
     updateBigName(now / 1000);
     requestAnimationFrame(frame);
   }
 
   // ───────── Boot ─────────
-  rollingLinks();
   initTheme();
   runLoader();
   runClock();
-  initCursor();
   initMenu();
-  initTerrain();
   initMarquee();
   initAbout();
   initTerminal();
   initReveals();
   initWork();
-  setupProcess();
-  addEventListener("resize", setupProcess);
   initNumbers();
   initEmail();
   initPalette();
